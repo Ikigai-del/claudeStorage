@@ -1,5 +1,6 @@
 package com.example.claudeStorage.config;
 
+import com.example.claudeStorage.service.FileStorageService;
 import io.minio.BucketExistsArgs;
 import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
@@ -13,10 +14,12 @@ public class MinioBucketInitializer implements ApplicationRunner {
     private final MinioClient minioClient;
     private final String bucket;
 
+
     public MinioBucketInitializer(MinioClient minioClient,
-                                  @Value("${minio.bucket}") String bucket) {
+                                  @Value("${minio.bucket}") String bucket, FileStorageService fileStorageService) {
         this.minioClient = minioClient;
         this.bucket = bucket;
+
     }
 
     @Override
@@ -25,6 +28,7 @@ public class MinioBucketInitializer implements ApplicationRunner {
         if (!exists) {
             minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucket).build());
         }
+
     }
 
 }

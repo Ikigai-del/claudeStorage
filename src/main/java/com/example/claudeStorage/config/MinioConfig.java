@@ -7,15 +7,16 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class MinioConfig {
+
     @Bean
-    public MinioClient minioClient( {
-        @Value("${minio.url}") String url;
-        @Value("{$minio.access-key}") String accessKey,
-        @Value("${minio.secret-key}") String secretKey,){
-            return MinioClient.builder()
-                    .endpoint(url)
-                    .credentials(accessKey, secretKey)
-                    .build();
-        }
+    public MinioClient minioClient(
+            @Value("${minio.url}") String url,
+            @Value("${minio.access-key}") String accessKey,
+            @Value("${minio.secret-key}") String secretKey
+    ) {
+        return MinioClient.builder()
+                .endpoint(url)
+                .credentials(accessKey, secretKey)
+                .build();
     }
 }
