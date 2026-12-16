@@ -19,13 +19,13 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    public UserResponse signUp(SignUpRequest request) {
+    public User signUp(SignUpRequest request) {
         if (userRepository.existsByUsername(request.username())) {
             throw new UsernameAlreadyExistsException(request.username());
         }
+
         User user = new User(request.username(), passwordEncoder.encode(request.password()));
-        userRepository.save(user);
-        return new UserResponse(user.getUsername());
+        return userRepository.save(user);
     }
     public User authenticate(SignInRequest request){
         return userRepository.findByUsername(request.username())
