@@ -55,7 +55,6 @@ public class FileStorageService {
                 .stream(content, size, -1)
                 .extraHeaders(Map.of("If-None-Match", "*"))
                 .build();
-
         try {
             minioClient.putObject(args);
         } catch (ErrorResponseException e) {
@@ -160,17 +159,7 @@ public class FileStorageService {
     }
 
     public void deleteResource(Long userId, String path) throws Exception {
-        if (path == null || path.isBlank() || path.startsWith("/") || path.contains("\\")) {
-            throw new InvalidResourcePathException("Invalid path");
-        }
-        String claenPath = path.endsWith("/")
-                ? path.substring(0, path.length() - 1)
-                : path;
-        for (String segment : claenPath.split("/", -1)) {
-            if (segment.isBlank() || segment.equals(".") || segment.equals("..")) {
-                throw new InvalidResourcePathException("invalid path");
-            }
-        }
+        validateResourcePath(path);
         String objectName = "user-" + userId + "-files/" + path;
         if (!path.endsWith("/")) {
             getFileSize(objectName);
@@ -269,9 +258,8 @@ public class FileStorageService {
 
     public ResourceResponse moveResource(Long userId, String from,
                                          String to) throws Exception {
-        if (from == null || to == null || from.isBlank() || to.isBlank()) {
-            throw new InvalidResourcePathException("Invalid path");
-        }
+        validateResourcePath(from);
+        validateResourcePath(to);
 
         if (from.equals(to)) {
             throw new InvalidResourcePathException("Paths are identical");
@@ -376,7 +364,7 @@ public class FileStorageService {
                 int slash = relitivePath.lastIndexOf('/');
                 while (slash >=0){
                     seenDirectories.add(relitivePath.substring(0,slash + 1));
-                    slash = relitivePath.indexOf('/',slash -1);
+                    slash = relitivePath.lastIndexOf('/',slash -1);
                 }
                 if(relitivePath.endsWith("/")){
                     continue;
@@ -399,7 +387,23 @@ public class FileStorageService {
         }
         return resource;
     }
-    private void validateDirectoryPath(String path, boolean allowRoot) {
+    public void validateResourcePath(String path) {
+        if (path == null || path.isBlank()
+                || path.startsWith("/") || path.contains("\\")) {
+            throw new InvalidResourcePathException("Invalid path");
+        }
+
+        String cleanPath = path.endsWith("/")
+                ? path.substring(0, path.length() - 1)
+                : path;
+
+        for (String segment : cleanPath.split("/", -1)) {
+            if (segment.isBlank() || segment.equals(".") || segment.equals("..")) {
+                throw new InvalidResourcePathException("Invalid path");
+            }
+        }
+    }
+    public void validateDirectoryPath(String path, boolean allowRoot) {
         if (allowRoot && "".equals(path)) {
             return;
         }

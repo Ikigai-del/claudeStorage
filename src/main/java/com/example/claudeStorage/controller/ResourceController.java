@@ -2,6 +2,7 @@ package com.example.claudeStorage.controller;
 
 import com.example.claudeStorage.dto.ResourceType;
 import com.example.claudeStorage.dto.response.ResourceResponse;
+import com.example.claudeStorage.exception.InvalidResourcePathException;
 import com.example.claudeStorage.exception.ResourceNotFoundException;
 import com.example.claudeStorage.exception.UnauthorizedException;
 import com.example.claudeStorage.service.FileStorageService;
@@ -33,9 +34,23 @@ public class ResourceController {
             @RequestParam("object") List<MultipartFile> files,
             HttpSession session
     ) throws Exception {
+
         Long userId = (Long) session.getAttribute("userId");
         if (userId == null) {
             throw new UnauthorizedException();
+        }
+
+
+        fileStorageService.validateDirectoryPath(path, true);
+
+        for (MultipartFile file : files) {
+            String name = file.getOriginalFilename();
+
+            fileStorageService.validateResourcePath(name);
+
+            if (name.endsWith("/")) {
+                throw new InvalidResourcePathException("Invalid file name");
+            }
         }
 
         List<ResourceResponse> resources = new ArrayList<>();
@@ -47,10 +62,12 @@ public class ResourceController {
             try (var content = file.getInputStream()) {
                 fileStorageService.upload(objectName, content, file.getSize());
             }
+
             String fullPath = path + name;
             int lastSlah = fullPath.lastIndexOf('/');
             String parentPath = fullPath.substring(0, lastSlah + 1);
             String fileName = fullPath.substring(lastSlah + 1);
+
             ResourceResponse resource = new ResourceResponse(
                     parentPath, fileName, file.getSize(), ResourceType.FILE
             );
@@ -66,6 +83,7 @@ public class ResourceController {
         if (userId == null) {
             throw new UnauthorizedException();
         }
+        fileStorageService.validateResourcePath(path);
         String objectName = "user-" + userId + "-files/" + path;
         if (path.endsWith("/")) {
             if (!fileStorageService.directoryExist(objectName)) {
@@ -109,9 +127,10 @@ public class ResourceController {
         if (userId == null) {
             throw new UnauthorizedException();
         }
+        fileStorageService.validateResourcePath(path);
         if(path.endsWith("/")){
             String directPath = path.substring(0,path.length() -1);
-            String directName = path.substring(directPath.lastIndexOf("/") + 1 );
+            String directName = directPath.substring(directPath.lastIndexOf("/") + 1 );
                 response.setContentType("application/zip");
                 response.setHeader("Content-Disposition", ContentDisposition.attachment()
                         .filename(directName +".zip",StandardCharsets.UTF_8)
