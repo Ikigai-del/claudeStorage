@@ -30,7 +30,7 @@ public class ResourceController {
     @ResponseStatus(HttpStatus.CREATED)
     public List<ResourceResponse> upload(
             @RequestParam("path") String path,
-            @RequestParam("file") List<MultipartFile> files,
+            @RequestParam("object") List<MultipartFile> files,
             HttpSession session
     ) throws Exception {
         Long userId = (Long) session.getAttribute("userId");
