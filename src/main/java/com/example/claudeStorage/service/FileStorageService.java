@@ -86,6 +86,7 @@ public class FileStorageService {
     }
 
     public List<ResourceResponse> listDirectory(Long userId, String path) throws Exception {
+        validateDirectoryPath(path, true);
         String prefix = "user-" + userId + "-files/" + path;
         if (!path.isEmpty() && !directoryExist(prefix)) {
             throw new ResourceNotFoundException("Direction not found");
@@ -116,6 +117,7 @@ public class FileStorageService {
     }
 
     public ResourceResponse createDirectory(Long userId, String path) throws Exception {
+        validateDirectoryPath(path, false);
         if (path == null || path.isBlank() || path.startsWith("/")
                 || !path.endsWith("/") || path.contains("\\")) {
             throw new InvalidResourcePathException("Invalid directory path");
@@ -374,7 +376,7 @@ public class FileStorageService {
                 int slash = relitivePath.lastIndexOf('/');
                 while (slash >=0){
                     seenDirectories.add(relitivePath.substring(0,slash + 1));
-                    slash = relitivePath.indexOf('/' +1);
+                    slash = relitivePath.indexOf('/',slash -1);
                 }
                 if(relitivePath.endsWith("/")){
                     continue;
@@ -396,5 +398,23 @@ public class FileStorageService {
            }
         }
         return resource;
+    }
+    private void validateDirectoryPath(String path, boolean allowRoot) {
+        if (allowRoot && "".equals(path)) {
+            return;
+        }
+
+        if (path == null || path.isBlank() || path.startsWith("/")
+                || !path.endsWith("/") || path.contains("\\")) {
+            throw new InvalidResourcePathException("Invalid directory path");
+        }
+
+        String directoryPath = path.substring(0, path.length() - 1);
+
+        for (String segment : directoryPath.split("/", -1)) {
+            if (segment.isBlank() || segment.equals(".") || segment.equals("..")) {
+                throw new InvalidResourcePathException("Invalid directory path");
+            }
+        }
     }
 }

@@ -4,6 +4,7 @@ import com.example.claudeStorage.dto.request.SignInRequest;
 import com.example.claudeStorage.dto.request.SignUpRequest;
 import com.example.claudeStorage.dto.response.UserResponse;
 import com.example.claudeStorage.entity.User;
+import com.example.claudeStorage.exception.UnauthorizedException;
 import com.example.claudeStorage.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpSession;
@@ -25,7 +26,7 @@ public class AuthController {
     public UserResponse signUp(@Valid @RequestBody SignUpRequest request,HttpSession session) {
         User user = authService.signUp(request);
         session.setAttribute("userId",user.getId());
-        session.setAttribute("userName", user.getUsername());
+        session.setAttribute("username", user.getUsername());
         return new UserResponse(user.getUsername());
     }
     @Operation(summary = "Войти по логину и паролю")
@@ -39,7 +40,11 @@ public class AuthController {
     @Operation(summary = "Выйти из аккаунта и завершить текущую сессию")
     @PostMapping("/sign-out")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void signOut(HttpSession session){
-    session.invalidate();
+    public void signOut(HttpSession session) {
+        if (session.getAttribute("userId") == null) {
+            throw new UnauthorizedException();
+        }
+
+        session.invalidate();
     }
 }
